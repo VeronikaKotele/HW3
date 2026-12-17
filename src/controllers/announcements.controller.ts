@@ -95,7 +95,7 @@ export const createAnnouncement = async (
 ) => {
   const userId = getAuthenticatedUserId(req);
   const imageUrl = req.file
-    ? await uploadAnnouncementImage(req.file.path)
+    ? await uploadAnnouncementImage(req)
     : undefined;
 
   const announcement = await prisma.announcement.create({
@@ -133,7 +133,7 @@ export const updateAnnouncement = async (
   }
 
   const imageUrl = req.file
-    ? await uploadAnnouncementImage(req.file.path)
+    ? await uploadAnnouncementImage(req)
     : undefined;
   const updated = await prisma.announcement.update({
     where: { id: res.locals.params.id },

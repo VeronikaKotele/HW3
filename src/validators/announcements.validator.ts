@@ -102,7 +102,9 @@ registry.registerPath({
   },
   responses: {
     201: { description: "Оголошення створено" },
+    400: { description: "Неприпустимий тип або розмір файлу" },
     422: { description: "Помилка валідації" },
+    502: { description: "Помилка завантаження в Cloudinary" },
   },
 });
 
@@ -122,8 +124,10 @@ registry.registerPath({
   },
   responses: {
     200: { description: "Оголошення оновлено" },
+    400: { description: "Неприпустимий тип або розмір файлу" },
     403: { description: "Access denied" },
     404: { description: "Оголошення не знайдено" },
+    502: { description: "Помилка завантаження в Cloudinary" },
   },
 });
 

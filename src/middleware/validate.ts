@@ -5,16 +5,14 @@ import type {
   Response,
   NextFunction,
 } from "express";
-import { unlink } from "node:fs/promises";
+import { removeTemporaryFile } from "./upload.ts";
 
 export const validateBody =
   <T extends z.ZodTypeAny, P = Request["params"]>(schema: T) =>
   async (req: Request<P, {}, z.infer<T>>, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
     if (!result.success) {
-      if (req.file) {
-        await unlink(req.file.path);
-      }
+      await removeTemporaryFile(req);
       const flattened = z.flattenError(result.error);
       return res.status(422).json({
         error: "Validation failed",

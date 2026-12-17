@@ -7,11 +7,13 @@ import cors from "cors";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import createHttpError from "http-errors";
+import multer from "multer";
 
 import { generateOpenApiDocument } from "./src/openapi.ts";
 import authRouter from "./src/routes/auth.routes.ts";
 import announcementsRouter from "./src/routes/announcements.routes.ts";
 import logger from "./src/logger.ts";
+import { CloudinaryUploadError, removeTemporaryFile } from "./src/middleware/upload.ts";
 
 const app = express();
 
@@ -60,15 +62,38 @@ app.use((_req: Request, res: Response) => {
 });
 
 // Error handling middleware
-const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+const errorHandler: ErrorRequestHandler = async (err, req, res, _next) => {
   logger.error({ err }, "Request failed");
+  try {
+    await removeTemporaryFile(req);
+  } catch (cleanupError) {
+    logger.error({ err: cleanupError }, "Failed to remove temporary upload");
+    return res.status(500).json({ error: "Internal server error" });
+  }
+
   const error = err as {
     type?: string;
     status?: number;
     code?: string;
     message?: string;
     meta?: { target?: unknown };
+    storageErrors?: unknown[];
   };
+
+  if (error.storageErrors?.length) {
+    return res.status(500).json({ error: "Failed to clean up temporary upload" });
+  }
+
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({ error: "File too large. Maximum size is 5 MB" });
+    }
+    return res.status(400).json({ error: `Upload error: ${err.message}` });
+  }
+
+  if (err instanceof CloudinaryUploadError) {
+    return res.status(502).json({ error: err.message });
+  }
 
   if (error.type === "entity.parse.failed") {
     return res.status(400).json({
